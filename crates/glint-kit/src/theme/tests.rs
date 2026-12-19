@@ -76,7 +76,7 @@ fn contrast(a: Hsla, b: Hsla) -> f32 {
 
 #[test]
 fn text_reads_on_every_depth() {
-    for t in [Tokens::light(), Tokens::dark()] {
+    for t in [Tokens::light(), Tokens::dark(), Tokens::oled()] {
         for surface in [t.background, t.chrome, t.card, t.popover] {
             // Body text well past AA; the quiet text at AA (4.5:1) even on the chrome.
             assert!(contrast(t.foreground, surface) >= 12., "{surface:?}");
@@ -99,7 +99,7 @@ fn text_reads_on_every_depth() {
 
 #[test]
 fn text_reads_on_a_match_and_the_one_gone_to_stands_out() {
-    for t in [Tokens::light(), Tokens::dark()] {
+    for t in [Tokens::light(), Tokens::dark(), Tokens::oled()] {
         let (others, found) = (t.card.blend(match_tone(&t)), found_tone(&t));
         assert_eq!(found.a, 1., "nothing shows through it");
         for ground in [others, found] {
@@ -112,7 +112,7 @@ fn text_reads_on_a_match_and_the_one_gone_to_stands_out() {
 
 #[test]
 fn text_in_a_tone_reads_on_a_surface_that_isnt_tinted() {
-    for t in [Tokens::light(), Tokens::dark()] {
+    for t in [Tokens::light(), Tokens::dark(), Tokens::oled()] {
         for tone in [Tone::Amber, Tone::Emerald, Tone::Sky, Tone::Violet, Tone::Red] {
             for surface in [t.background, t.card, t.popover] {
                 let reads = contrast(tone.bar_text(t.dark), surface);
@@ -209,6 +209,35 @@ fn the_stored_looks_decide_what_applying_shows(cx: &mut gpui_kit::TestAppContext
         ));
         on_appearance_changed(cx);
         assert_eq!(times_applied(cx), applied + 1);
+
+        // OLED forces true black, an opaque backdrop, and no folder color wash.
+        set_looks(
+            cx,
+            Looks {
+                theme: ThemeSetting::Oled,
+                backdrop: Backdrop::Mica,
+                window_light: true,
+                ..Looks::from(&Settings::default())
+            },
+        );
+        apply(cx);
+        assert!(tokens(cx).dark);
+        assert!(close(window_fill(cx), hsl(0., 0., 0.)));
+        assert!(!backdrop_on(cx));
+        assert!(!window_light(cx));
+
+        // Disabling the folder color wash also turns it off in regular themes.
+        set_looks(
+            cx,
+            Looks {
+                theme: ThemeSetting::Dark,
+                backdrop: Backdrop::Solid,
+                window_light: false,
+                ..Looks::from(&Settings::default())
+            },
+        );
+        apply(cx);
+        assert!(!window_light(cx));
     });
 }
 

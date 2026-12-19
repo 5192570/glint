@@ -198,12 +198,17 @@ pub const SEARCH: &[Entry] = &[
     entry(
         Page::Appearance,
         glint_model::english!("Theme"),
-        "dark mode light mode colors night",
+        "dark mode light mode oled black amoled colors night",
     ),
     entry(
         Page::Appearance,
         glint_model::english!("Backdrop"),
         "mica transparency glass solid window",
+    ),
+    entry(
+        Page::Appearance,
+        glint_model::english!("Folder color wash"),
+        "gradient aurora light wash background solid flat",
     ),
     entry(
         Page::Appearance,

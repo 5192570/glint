@@ -227,10 +227,33 @@ impl Tokens {
         }
     }
 
-    /// The set for a mode, with Windows' accent color in place of Glint's pink when one is given.
+    /// The true-black OLED set: pure black chrome and sheet, near-black elevated panels, crisp hairlines.
     #[must_use]
-    pub fn new(dark: bool, accent: Option<&WindowsAccent>) -> Self {
-        let mut tokens = if dark { Self::dark() } else { Self::light() };
+    pub fn oled() -> Self {
+        let mut t = Self::dark();
+        t.background = hsl(0., 0., 0.);
+        t.chrome = hsl(0., 0., 0.);
+        t.sheet = hsla(0., 0., 0., 0.);
+        t.glass = hsl(0., 0., 5.);
+        t.card = hsl(0., 0., 4.5);
+        t.popover = hsl(0., 0., 6.5);
+        t.muted = hsl(0., 0., 9.);
+        t.accent = hsla(0., 0., 1., 0.08);
+        t.pressed = hsla(0., 0., 1., 0.13);
+        t.current = hsla(0., 0., 1., 0.10);
+        t.selected_inactive = hsla(0., 0., 1., 0.10);
+        t.stroke = hsla(0., 0., 1., 0.11);
+        t.border = hsl(0., 0., 13.);
+        t.input = hsl(0., 0., 22.);
+        t.field = hsl(0., 0., 5.5);
+        t.field_focus = hsl(0., 0., 2.5);
+        t
+    }
+
+    /// Replaces Glint's pink with Windows' accent color when one is given.
+    #[must_use]
+    fn with_accent(mut tokens: Self, accent: Option<&WindowsAccent>) -> Self {
+        let dark = tokens.dark;
         if let Some(accent) = accent {
             // Windows 11 fills with its darker first shade in light mode and its lighter second one in dark.
             let fill = if dark { accent.light[1] } else { accent.dark[0] };
@@ -246,6 +269,12 @@ impl Tokens {
             tokens.glint_to = from_rgb(if dark { accent.accent } else { accent.dark[1] });
         }
         tokens
+    }
+
+    /// The set for a mode, with Windows' accent color in place of Glint's pink when one is given.
+    #[must_use]
+    pub fn new(dark: bool, accent: Option<&WindowsAccent>) -> Self {
+        Self::with_accent(if dark { Self::dark() } else { Self::light() }, accent)
     }
 }
 
@@ -374,6 +403,8 @@ pub struct Looks {
     pub accent: Accent,
     /// What is behind the content: Mica or an opaque fill.
     pub backdrop: Backdrop,
+    /// Whether the window draws the folder color wash behind the sheet.
+    pub window_light: bool,
     /// How large text is drawn.
     pub font_size: FontSize,
     /// How heavy it is.
@@ -390,6 +421,7 @@ impl From<&Settings> for Looks {
             theme: settings.theme,
             accent: settings.accent,
             backdrop: settings.backdrop,
+            window_light: settings.window_light,
             font_size: settings.font_size,
             text_weight: settings.text_weight,
             font: settings.font.clone().into(),
@@ -479,6 +511,12 @@ pub fn window_background(cx: &App) -> WindowBackgroundAppearance {
 /// Whether the window's material shows through its chrome.
 pub fn backdrop_on(cx: &App) -> bool {
     window_background(cx) != WindowBackgroundAppearance::Opaque
+}
+
+/// Whether the window draws the folder color wash behind the sheet: off in OLED mode or when disabled in Settings.
+pub fn window_light(cx: &App) -> bool {
+    cx.try_global::<GlintTheme>()
+        .is_none_or(|theme| theme.looks.theme != ThemeSetting::Oled && theme.looks.window_light)
 }
 
 /// What the window itself is filled with, under everything: the chrome color, or over Mica a veil that takes the
@@ -755,8 +793,9 @@ pub fn apply(cx: &mut App) {
         let theme = cx.global::<GlintTheme>();
         (theme.looks.clone(), theme.windows_accent.clone())
     };
+    let oled = looks.theme == ThemeSetting::Oled;
     let dark = match looks.theme {
-        ThemeSetting::Dark => true,
+        ThemeSetting::Dark | ThemeSetting::Oled => true,
         ThemeSetting::Light => false,
         ThemeSetting::System => matches!(
             cx.window_appearance(),
@@ -768,8 +807,12 @@ pub fn apply(cx: &mut App) {
     let accent = (looks.accent == Accent::Windows)
         .then_some(windows_accent.as_ref())
         .flatten();
-    let tokens = Tokens::new(dark, accent);
-    let backdrop = if looks.backdrop == Backdrop::Mica {
+    let tokens = if oled {
+        Tokens::with_accent(Tokens::oled(), accent)
+    } else {
+        Tokens::new(dark, accent)
+    };
+    let backdrop = if !oled && looks.backdrop == Backdrop::Mica {
         supported_material()
     } else {
         None

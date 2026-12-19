@@ -193,6 +193,7 @@ fn apply_debug_overrides(cx: &mut App) {
             s.theme = match theme.as_str() {
                 "light" => glint_model::store::Theme::Light,
                 "dark" => glint_model::store::Theme::Dark,
+                "oled" => glint_model::store::Theme::Oled,
                 _ => s.theme,
             }
         });

@@ -116,6 +116,7 @@ fn expected() -> AppState {
         settings: Settings {
             theme: Theme::Dark,
             backdrop: Backdrop::Solid,
+            window_light: true,
             accent: Accent::Windows,
             font_size: FontSize::Large,
             text_weight: TextWeight::default(),

@@ -210,6 +210,7 @@ pub struct ColumnWidths {
 /// switch is kept in here (`Serialize` is written out for that). Clean up's group is the one object, `cleanup`,
 /// written only once it differs from the default.
 #[derive(Debug, Clone, PartialEq)]
+#[expect(clippy::struct_excessive_bools, reason = "window_light is a flat Appearance switch")]
 pub struct Settings {
     /// The interface theme, `System` by default.
     pub theme: Theme,

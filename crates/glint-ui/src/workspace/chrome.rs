@@ -284,8 +284,8 @@ impl Render for Workspace {
             .text_size(theme::size::SM)
             // Text starts at the reading direction's start edge (text alignment is inherited by everything below).
             .text_start()
-            // Under everything: the light, in the color of the place shown.
-            .child(self.light(window, cx));
+            // Under everything: the light, in the color of the place shown (off in OLED mode or when disabled).
+            .when(theme::window_light(cx), |root| root.child(self.light(window, cx)));
         let root = Self::window_actions(root, cx);
         let root = Self::tab_actions(root, cx);
         let root = Self::moving_actions(root, cx);

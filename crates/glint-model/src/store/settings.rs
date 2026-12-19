@@ -17,6 +17,8 @@ use std::path::PathBuf;
 pub enum Theme {
     /// The dark palette whatever Windows' mode is.
     Dark,
+    /// The true-black OLED palette, solid and without the folder color wash.
+    Oled,
     /// The light palette whatever Windows' mode is.
     Light,
     /// The palette that matches Windows' app color mode.
@@ -213,6 +215,8 @@ pub struct Settings {
     pub theme: Theme,
     /// The window backdrop, Mica by default.
     pub backdrop: Backdrop,
+    /// Whether the window draws the folder color wash behind the sheet, on by default. Not written while it is.
+    pub window_light: bool,
     /// Where the accent color comes from, Glint's pink by default.
     pub accent: Accent,
     /// The text size, `Medium` by default.
@@ -521,6 +525,7 @@ impl Default for Settings {
         Settings {
             theme: Theme::System,
             backdrop: Backdrop::Mica,
+            window_light: true,
             accent: Accent::Glint,
             font_size: FontSize::Medium,
             text_weight: TextWeight::default(),
@@ -637,6 +642,7 @@ impl Serialize for Settings {
     fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
         use serde::ser::SerializeStruct as _;
         let chosen = [
+            !self.window_light,
             is_chosen(&self.text_weight),
             is_chosen(&self.font),
             is_chosen(&self.code_font),
@@ -653,6 +659,9 @@ impl Serialize for Settings {
         let mut out = serializer.serialize_struct("Settings", fields)?;
         out.serialize_field("theme", &self.theme)?;
         out.serialize_field("backdrop", &self.backdrop)?;
+        if !self.window_light {
+            out.serialize_field("windowLight", &self.window_light)?;
+        }
         out.serialize_field("accent", &self.accent)?;
         out.serialize_field("fontSize", &self.font_size)?;
         write_chosen(&mut out, "textWeight", &self.text_weight)?;
@@ -743,6 +752,7 @@ lenient_deserialize!(CleanupSettings {
 lenient_deserialize!(Settings {
     "theme" => theme,
     "backdrop" => backdrop,
+    "windowLight" => window_light,
     "accent" => accent,
     "fontSize" => font_size,
     "textWeight" => text_weight,

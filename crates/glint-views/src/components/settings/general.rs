@@ -239,7 +239,8 @@ impl SettingsView {
     }
 
     fn appearance(s: &Settings, t: &theme::Tokens, cx: &mut Context<Self>) -> AnyElement {
-        let mica_missing = s.backdrop == Backdrop::Mica && !theme::backdrop_on(cx);
+        let oled = s.theme == Theme::Oled;
+        let mica_missing = !oled && s.backdrop == Backdrop::Mica && !theme::backdrop_on(cx);
         let rows = vec![
             Self::choice(
                 named("theme", t!("Theme"), None),
@@ -247,6 +248,7 @@ impl SettingsView {
                 vec![
                     (Theme::Light, t!("Light")),
                     (Theme::Dark, t!("Dark")),
+                    (Theme::Oled, t!("OLED")),
                     (Theme::System, t!("System")),
                 ],
                 |s, v| s.theme = v,
@@ -257,7 +259,9 @@ impl SettingsView {
                 named(
                     "backdrop",
                     t!("Backdrop"),
-                    Some(if mica_missing {
+                    Some(if oled {
+                        t!("OLED keeps the window solid black")
+                    } else if mica_missing {
                         t!("Mica needs Windows 11: the window stays solid here")
                     } else {
                         t!("Windows 11's Mica behind the title bar and the sidebar, as in File Explorer")
@@ -268,6 +272,18 @@ impl SettingsView {
                 |s, v| s.backdrop = v,
                 t,
                 cx,
+            ),
+            Self::flag(
+                "window-light",
+                t!("Folder color wash"),
+                Some(if oled {
+                    t!("Off in OLED mode to keep the background pure black")
+                } else {
+                    t!("A soft wash of light behind the window in the color of the open folder")
+                }),
+                s.window_light,
+                |s, v| s.window_light = v,
+                t,
             ),
             Self::choice(
                 named(

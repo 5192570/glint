@@ -41,6 +41,7 @@ pub fn init(cx: &mut App) {
         match std::env::var("GLINT_THEME").as_deref() {
             Ok("light") => settings.theme = glint_model::store::Theme::Light,
             Ok("dark") => settings.theme = glint_model::store::Theme::Dark,
+            Ok("oled") => settings.theme = glint_model::store::Theme::Oled,
             _ => {}
         }
     }
